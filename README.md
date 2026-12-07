@@ -17,11 +17,19 @@ I built Preview Before Play to analyze footage and audio against rules parents c
 
 **Approved** means the model returned a complete assessment without detecting a rule violation. It is not a guarantee. An incomplete scan is never auto-approved. The app does not scan channels, playlists, or uploads on a schedule.
 
+## How your rubric and watchlist are saved
+
+The hosted app, currently in private testing, asks you to confirm you’re 18 or older. The app itself doesn’t require an account.
+
+When you confirm, the app creates a private browser session. Your rubric, rubric history, YouTube links, scan results, and review decisions are stored on the server. A cookie lets the app find that workspace again when you return in the same browser. The cookie doesn’t contain your watchlist or the videos.
+
+Workspaces don’t sync across browsers or devices. Clearing cookies, switching browsers, or using a new private-browsing session starts a new workspace. The browser session expires 180 days after it’s created. The app doesn’t save copies of YouTube videos.
+
 ## Implementation and limits
 
 - The YouTube Data API supplies video metadata. Gemini receives the public link and rubric for footage and audio analysis. The server validates the returned flags before assigning an outcome.
 - The app stores links, assessments, rubric versions, and reviewer decisions, not video files.
-- The local runner uses a fresh single-user SQLite database. **Do not expose it to the internet.** A hosted deployment needs a trusted sign-in gateway, per-user storage, and managed secrets; this repository does not include production credentials or deployment configuration.
+- The local runner in this repository is a single-user developer version. It uses a `local.sqlite` file on your computer instead of the hosted browser sessions. **Do not expose it to the internet.** Production credentials and hosting configuration are not included.
 - Tests use mocked provider responses. They cover duration limits, rubric versions, decision history, and incomplete scans. They do not measure model accuracy.
 
 The static-TV background was generated with OpenAI image generation for this project.
