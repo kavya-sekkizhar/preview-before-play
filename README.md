@@ -17,7 +17,18 @@ I built Preview Before Play to analyze footage and audio against rules parents c
 
 **Approved** means the model returned a complete assessment without detecting a rule violation. It is not a guarantee. An incomplete scan is never auto-approved. The app does not scan channels, playlists, or uploads on a schedule.
 
-## Run locally
+## Implementation and limits
+
+- The YouTube Data API supplies video metadata. Gemini receives the public link and rubric for footage and audio analysis. The server validates the returned flags before assigning an outcome.
+- The app stores links, assessments, rubric versions, and reviewer decisions, not video files.
+- The local runner uses a fresh single-user SQLite database. **Do not expose it to the internet.** A hosted deployment needs a trusted sign-in gateway, per-user storage, and managed secrets; this repository does not include production credentials or deployment configuration.
+- Tests use mocked provider responses. They cover duration limits, rubric versions, decision history, and incomplete scans. They do not measure model accuracy.
+
+The static-TV background was generated with OpenAI image generation for this project.
+
+## Developer Setup
+
+### Run locally
 
 Requires **Node.js 24 or newer**. There are no package dependencies to install.
 
@@ -29,12 +40,3 @@ npm start
 Open the loopback URL printed in the terminal. Set a rubric and use the in-app **How it works** guide. You can check the duration boundary without calling Google.
 
 Live video analysis is off by default. For authorized local development, copy `.env.example` to `.env`, set both provider keys, set `LIVE_SCANS=true`, and start with `npm run build && node --env-file=.env local.mjs`. The browser never asks for keys; the server reads them from its environment. Don’t commit `.env`. Check provider terms, availability, quotas, and billing before making live requests.
-
-## Implementation and limits
-
-- The YouTube Data API supplies video metadata. Gemini receives the public link and rubric for footage and audio analysis. The server validates the returned flags before assigning an outcome.
-- The app stores links, assessments, rubric versions, and reviewer decisions, not video files.
-- The local runner uses a fresh single-user SQLite database. **Do not expose it to the internet.** A hosted deployment needs a trusted sign-in gateway, per-user storage, and managed secrets; this repository does not include production credentials or deployment configuration.
-- Tests use mocked provider responses. They cover duration limits, rubric versions, decision history, and incomplete scans. They do not measure model accuracy.
-
-The static-TV background was generated with OpenAI image generation for this project.
