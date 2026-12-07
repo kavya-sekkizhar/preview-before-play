@@ -2,7 +2,7 @@
 
 Preview Before Play is a parent-operated prototype for reviewing individual YouTube videos against a customizable viewing rubric. It shows what the model flagged, where it happened, and which rubric version was applied. The app does not block content on YouTube.
 
-[Open Preview Before Play](https://preview-before-play.kavyaussheik.chatgpt.site) · U.S. adults 18+ · No account required
+[Open Preview Before Play](https://preview-before-play.kavyaussheik.chatgpt.site) · **Free to use. No sign-in needed.** · Available to U.S. adults 18+.
 
 ## Why I built it
 
