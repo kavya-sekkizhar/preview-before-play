@@ -1,0 +1,317 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preview Before Play</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#16233c;background:#edf2fb;line-height:1.55;--surface:#fff;--muted:#4c5c76;--edge:#d6dfed;--accent:#3c4bd7;--dark:#17223b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 88% 0%,#e3e6ff 0,transparent 43%),linear-gradient(155deg,#f5f8fe,#edf2fa 65%,#eef7f9)}
+main{max-width:1080px;margin:auto;padding:28px 28px 64px}
+header{display:flex;justify-content:space-between;gap:16px;align-items:center;padding-bottom:20px;border-bottom:1px solid var(--edge)}
+.brand{display:flex;align-items:center;gap:11px;font-size:1rem;font-weight:760}.logo{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#3849ce;color:white;font-size:.88rem}
+.kicker{color:#4352b1;text-transform:uppercase;letter-spacing:.13em;font-size:.82rem;font-weight:760}
+.hero{padding:44px 0 27px;position:relative}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(2.65rem,7.5vw,5.15rem);line-height:1.04;letter-spacing:-.064em;margin:10px 0 13px}h2{font-size:1.55rem;line-height:1.2;letter-spacing:-.035em}h3{font-size:1.12rem}
+.intro{font-size:clamp(1rem,2.4vw,1.19rem);color:var(--muted);max-width:650px}p,.muted{color:var(--muted)}
+button,input,textarea{font:inherit}button,a,input,textarea{outline-offset:4px}button{border:1px solid #c9d4e9;cursor:pointer;border-radius:11px;background:#f7f9ff;color:#253957;padding:10px 14px;font-weight:700;min-height:44px}button:hover:not(:disabled){background:#eaf0ff}button:disabled{opacity:.55;cursor:not-allowed}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button.primary:hover:not(:disabled){background:#2e3cbd}button[aria-current=true],.nav button[aria-current=page],.nav button[data-active=true]{background:#e6eaff;color:#27339c;border-color:#c6cefa}
+a{color:#2638b1;font-weight:720}input:not([type=range]),textarea{background:#fcfdff;color:#17223b;border:1px solid #c9d4e9;border-radius:10px;padding:10px 12px;min-height:44px;width:100%}textarea{min-height:90px}
+.card{background:var(--surface);border:1px solid var(--edge);border-radius:20px;padding:24px;margin:14px 0;box-shadow:0 9px 25px rgba(52,73,118,.055)}
+.row,.nav,.formrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.formrow input{flex:1;min-width:195px}.between{justify-content:space-between}.nav{margin:12px 0 20px}
+.label{display:inline-block;border:1px solid #d2dcee;border-radius:20px;padding:4px 10px;font-size:.88rem;color:#455b7a;background:#f5f8fe}
+.Approved{color:#125c48;background:#ecf8f2;border-color:#bde4d4}.Rejected{color:#922a3e;background:#fff0f3;border-color:#f0c4ce}.queued{color:#775004;background:#fff8e7;border-color:#ead7a5}
+.notice{color:#5c460c;background:#fff7e6;border:1px solid #e8d19c;padding:13px;border-radius:12px;margin:8px 0 15px}.error{color:#a02d45}
+.rule{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,350px);gap:22px;padding:15px 0;border-bottom:1px solid #e5eaf4;align-items:center}.rule:last-of-type{margin-bottom:15px}
+.slider{--thumb:#148268;display:grid;gap:4px}.slider[data-choice="1"]{--thumb:#ab6e12}.slider[data-choice="2"]{--thumb:#bf3d58}
+.rule-range{appearance:none;background:transparent;cursor:pointer;width:100%;min-width:0;margin:0;padding:4px 0;height:32px}
+.rule-range::-webkit-slider-runnable-track{border:1px solid #c9d3e4;height:9px;border-radius:20px;background:linear-gradient(90deg,#cbeee1 0 33.33%,#f6e7bf 33.33% 66.66%,#f2d1dc 66.66%)}
+.rule-range::-moz-range-track{border:1px solid #c9d3e4;height:9px;border-radius:20px;background:linear-gradient(90deg,#cbeee1 0 33.33%,#f6e7bf 33.33% 66.66%,#f2d1dc 66.66%)}
+.rule-range::-webkit-slider-thumb{appearance:none;width:23px;height:23px;border-radius:50%;background:var(--thumb);border:3px solid white;box-shadow:0 0 0 1px var(--thumb);margin-top:-8px}
+.rule-range::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:var(--thumb);border:3px solid white;box-shadow:0 0 0 1px var(--thumb)}
+.scale{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px}.scale button{background:transparent;border:1px solid transparent;border-radius:7px;font-size:.875rem;line-height:1.18;min-height:37px;padding:5px 2px;color:#465875}.scale button[aria-pressed="true"]{color:var(--thumb);border-color:#d8e0ed;background:#f4f7fc;font-weight:800}.scale button:first-child{justify-self:start}.scale button:last-child{justify-self:end}
+fieldset{border:0;padding:0;margin:14px 0}.flag{border-left:3px solid #8492e7;padding:6px 0 6px 14px;margin:12px 0}.flag p{margin:4px 0}
+details{margin:8px 0}summary{cursor:pointer;font-weight:680}.meta{font-size:.9rem;color:var(--muted)}.entry{padding:10px 0;border-bottom:1px solid #e5eaf4}
+.dialog{max-width:min(520px,95vw);background:var(--surface);color:#17223b;border:1px solid var(--edge);border-radius:16px;padding:22px}.dialog::backdrop{background:#14224177}
+@media(max-width:580px){main{padding:16px}.hero{padding-top:28px}.card{padding:17px}.rule{grid-template-columns:1fr;gap:7px}.nav button{font-size:.9rem}.formrow input{min-width:145px}}
+
+:root{color-scheme:dark;color:#eef3ff;background:#101526;--surface:#191f34;--muted:#b7c3df;--edge:#36415f;--accent:#a0a9ff;--dark:#11162b}
+body{background:radial-gradient(ellipse at 90% -6%,#2b2d57 0,transparent 48%),linear-gradient(150deg,#111729,#101525 70%,#162336)}
+.kicker{color:#acb8ff}.logo{background:#8492fd;color:#131a38}
+button{background:#222b45;color:#eaf0ff;border-color:#3c4b72}button:hover:not(:disabled){background:#2d395c}
+button.primary{color:#11162b}button.primary:hover:not(:disabled){background:#bbc3ff}button[aria-current=true],.nav button[aria-current=page],.nav button[data-active=true]{background:#394578;color:#fff;border-color:#677bd0}
+a{color:#b6c2ff}input:not([type=range]),textarea{background:#12192d;color:#f1f6ff;border-color:#455478}
+.card{box-shadow:0 12px 30px rgba(0,0,0,.17)}.label{border-color:#465577;color:#d0dbf6;background:#222b44}
+.Approved{color:#a5efd4;background:#193b35;border-color:#3b7567}.Rejected{color:#ffc1cc;background:#462739;border-color:#845068}.queued{color:#f8d88c;background:#3d331f;border-color:#77623e}
+.notice{color:#fbe3a2;background:#352b22;border-color:#7b6546}.error{color:#ffc6d1}
+.rule,.entry{border-bottom-color:#353f5b}
+.slider{--thumb:#85e0c5}.slider[data-choice="1"]{--thumb:#f5d98e}.slider[data-choice="2"]{--thumb:#ffa8bd}
+.rule-range::-webkit-slider-runnable-track{border-color:#566184;background:linear-gradient(90deg,#306359 0 33.33%,#706039 33.33% 66.66%,#77495e 66.66%)}
+.rule-range::-moz-range-track{border-color:#566184;background:linear-gradient(90deg,#306359 0 33.33%,#706039 33.33% 66.66%,#77495e 66.66%)}
+.rule-range::-webkit-slider-thumb{border-color:#172036}.rule-range::-moz-range-thumb{border-color:#172036}
+.scale button{color:#b8c6e6}.scale button[aria-pressed="true"]{background:#212b45;border-color:#485b82}
+.dialog{background:var(--surface);color:#eef3ff}.dialog::backdrop{background:#050713b8}
+
+
+:root{background:#000;--surface:#141414;--muted:#c0c0c5;--edge:#303035}
+body{background:#000}
+header{justify-content:flex-end;padding-bottom:8px;border:0}
+.hero{display:grid;grid-template-columns:minmax(0,1.19fr) minmax(0,1fr);align-items:center;gap:24px;min-height:264px;padding:8px 0 20px}
+.hero h1{font-size:clamp(2.45rem,5.3vw,4.55rem)}
+.hero-art{width:100%;height:258px;background:url('/assets/tv-static-v1.webp') center center/contain no-repeat;mask-image:radial-gradient(ellipse at center,#000 43%,transparent 76%)}
+.hero-copy{min-width:0}
+main{max-width:1220px}
+.card{box-shadow:none}
+.nav{gap:9px;row-gap:13px;padding-top:6px}
+.nav button{position:relative;font-size:.91rem;padding-inline:10px}
+.nav-group{position:relative}
+.nav-group > button{display:flex;align-items:center;gap:8px}
+.nav-chevron{width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.nav-panel{position:absolute;inset-inline-start:0;top:100%;z-index:12;min-width:max(100%, 208px);padding:5px 0 0}
+.nav-panel[hidden]{display:none}
+.nav-panel-inner{display:grid;gap:3px;padding:5px;border:1px solid #555;border-radius:12px;background:#202020;box-shadow:0 10px 26px #000b}
+.nav-panel button{text-align:left;min-height:39px;white-space:nowrap}
+.nav-group:last-child .nav-panel{inset-inline-start:auto;inset-inline-end:0}
+@media(max-width:520px){.nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-items:start}.nav .nav-panel{min-width:185px}.nav-group:nth-child(2){justify-self:end}.nav-group:nth-child(2) .nav-panel{inset-inline-start:auto;inset-inline-end:0}.nav-group:last-child .nav-panel{inset-inline-start:0;inset-inline-end:auto}}
+.queue-count{position:absolute;top:-8px;right:-6px;display:grid;place-items:center;min-width:21px;height:21px;padding:0 4px;border-radius:20px;background:#f6ce76;color:#211709;border:1px solid #000;font-size:.72rem;line-height:1;font-weight:850}
+.help{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}.help section{border:1px solid var(--edge);border-radius:13px;padding:15px;background:#1b1b1d}.help h3{margin-bottom:6px}.help p{margin:0}
+@media(max-width:680px){.hero{grid-template-columns:1fr;gap:4px;min-height:0;padding-top:12px}.hero-art{height:clamp(170px,47vw,225px)}.help{grid-template-columns:1fr}}
+
+:root{color:#f2f2f2;--muted:#c0c0c0;--edge:#333;--accent:#e4e4e4;--dark:#151515}
+button{background:#222;color:#f0f0f0;border-color:#404040}
+button:hover:not(:disabled){background:#353535}
+button[aria-current=true],.nav button[aria-current=page],.nav button[data-active=true]{background:#383838;color:#fff;border-color:#777}
+button.primary{background:#e4e4e4;color:#151515;border-color:#e4e4e4}
+button.primary:hover:not(:disabled){background:#fff;border-color:#fff}
+button.primary:disabled{opacity:1;background:#303030;color:#b7b7b7;border-color:#555}
+input:not([type=range]),textarea{background:#1c1c1c;color:#f5f5f5;border-color:#4f4f4f}
+input::placeholder,textarea::placeholder{color:#b2b2b2;opacity:1}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid #e1e1e1}
+.label{background:#222;border-color:#454545;color:#d5d5d5}
+.label.Approved{color:#a5efd4;background:#193b35;border-color:#3b7567}
+.label.Rejected{color:#ffc1cc;background:#462739;border-color:#845068}
+.label.queued{color:#f8d88c;background:#3d331f;border-color:#77623e}
+.rubric-view-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:start}
+.rubric-view-row p{margin:3px 0 0;overflow-wrap:anywhere}
+.rubric-view-row .label{justify-self:end;max-width:100%;text-align:right;white-space:normal}
+.rubric-view-row .label.Approved{color:#a5ecc0;background:#193a28;border-color:#387951}
+.rubric-view-row .label.Rejected{color:#ffc4c4;background:#472323;border-color:#884949}
+.rubric-view-row .label.queued{color:#ffe38b;background:#42351b;border-color:#806635}
+@media(max-width:420px){.rubric-view-row{column-gap:8px}.rubric-view-row .label{max-width:100px}}
+a{color:#e7e7e7}.dialog{color:#f2f2f2}.rule,.entry{border-bottom-color:#343434}
+.scale button{color:#c5c5c5}.scale button[aria-pressed="true"]{color:var(--thumb);background:#292929;border-color:#555}
+
+#how-trigger{min-height:36px;padding:6px 12px;font-size:.9rem}
+.guide-steps{list-style:none;padding:0;margin:22px 0}
+.guide-steps li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:16px;padding:0 0 18px;position:relative}
+.guide-steps li:not(:last-child)::before{content:"";position:absolute;top:34px;bottom:0;left:17px;width:1px;background:#444}
+.step-index{width:35px;height:35px;background:#232323;border:1px solid #505050;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:750;z-index:1}
+.guide-steps h3,.guide-limits h3{margin:4px 0}
+.guide-steps p,.guide-limits p{margin:0}
+.guide-limits{border-top:1px solid #393939;padding:15px 0 20px}
+
+.topic:has(input:checked){background:#353535;border-color:#b1b1b1}
+</style>
+<main><header class="row"><span class="label" id="scope">Private workspace</span><button type="button" id="how-trigger" disabled>How it works</button></header>
+<section class="hero"><div class="hero-copy"><h1>Preview Before Play</h1></div><div class="hero-art" aria-hidden="true"></div></section>
+<div id="msg" aria-live="polite"></div><div id="root"><p>Opening your watchlist…</p></div></main>
+<dialog id="decision" class="dialog"><form id="decisionForm"><h2>Reject video</h2><label for="reason">Why is this video rejected?</label><textarea id="reason" required maxlength="500"></textarea><div class="row"><button class="primary">Reject video</button><button type="button" id="cancel">Cancel</button></div></form></dialog>
+<script>
+const root=document.querySelector('#root'),message=document.querySelector('#msg'),dlg=document.querySelector('#decision');
+const defaults=[
+['sexual-mature','Sexual/Mature Themes','Sexual content, plausible innuendo, infidelity, and sexual acts shown, described, or implied.','Skip'],
+['horror','Horror & intense scares','Frightening scenes, jump scares or sustained dread, not ordinary suspense.','Preview'],
+['violence','Graphic violence','Gory injury or graphic violence, not ordinary gameplay or slapstick.','Preview'],
+['dares','Dangerous dares','Dangerous, easy-to-copy stunts presented as fun.','Skip'],
+['gender','Misogyny','Harmful gender norms framed as normal or acceptable.','Preview'],
+['swearing','Strong language','Two distinct audible strong swears. One alone does not trigger this.','Preview'],
+['bullying','Bullying & slurs','Targeted cruelty, harassment, or slurs.','Preview'],
+['abuse','Abuse & real humiliation','Domestic abuse or real cruelty treated as acceptable.','Preview'],
+['substances','Substance use','Drinking, vaping, or drugs made to look appealing.','Preview'],
+['harm','Self-harm','Self-harm or suicide references. Distinguish supportive discussion from glamorization.','Approve'],
+['pressure','Money & privacy pressure','Questionable giveaways, gambling-style promotions, or requests for private information.','Approve']];
+const choices=[['Approve','Approve'],['Preview','Queue for preview'],['Skip','Reject']];
+const actionName=a=>choices.find(x=>x[0]===a)?.[1]??a;
+const SCAN='Scan a video', QUEUE='Queued for Preview', HOW='How it works', SETTINGS='Rubric Settings', VIEW='View Rubric', EDIT='Edit Rubric', HISTORY='Rubric Version History';
+const REVIEWED='Analyzed Videos', videoViews=['Approved',QUEUE,'Rejected'], rubricViews=[VIEW,EDIT,HISTORY];
+const current=()=>data.versions.at(-1);
+const watch=(id,t)=>'https://www.youtube.com/watch?v='+id+(t!=null?'&t='+Math.floor(t)+'s':'');
+const date=s=>new Date(s).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric',timeZone:'America/Los_Angeles'});
+const time=s=>{const n=Math.floor(s);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
+let data=null, tab=new URLSearchParams(location.search).get('view')==='rubric'?EDIT:'Scan a video', draft=null,pending=null,busy=false;
+function E(tag,attrs={},...children){
+ const a=document.createElement(tag);
+ for(const [k,v] of Object.entries(attrs)){if(k==='click')a.onclick=v;else if(k==='submit')a.onsubmit=v;else if(k==='change')a.onchange=v;else if(k==='class')a.className=v;else if(k==='value')a.value=v;else if(v!==false&&v!=null)a.setAttribute(k,v===true?'':v);}
+ for(const c of children.flat(Infinity))if(c!=null)a.append(c instanceof Node?c:document.createTextNode(String(c)));return a;
+}
+const p=(s,c)=>E('p',{class:c},s), heading=(s)=>E('h2',{},s), card=(...c)=>E('section',{class:'card'},c);
+const button=(s,fn,primary=false,extra={})=>E('button',{type:'button',click:fn,class:primary?'primary':'',...extra},s);
+const link=(label,id,t)=>E('a',{href:watch(id,t),target:'_blank',rel:'noopener noreferrer'},label);
+function note(s,err=false){message.replaceChildren(s?E('div',{class:'notice'+(err?' error':'')},s):document.createTextNode(''))}
+async function api(url,body){
+ const r=await fetch('/api/'+url,body===undefined?{}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ const j=await r.json();if(!r.ok)throw Error(j.error||'The request failed.');return j;
+}
+async function change(path,body,text,next){if(busy)return;busy=true;note(path.includes('scan')?'Checking footage and audio. This can take a minute.':'Saving…');try{await api(path,body);data=await api('state');draft=null;if(next)tab=next;render();note(text);}catch(e){note(e.message,true);}finally{busy=false;}}
+function ruleEditor(){
+ const initial=!current(), rows=draft??=defaultRules();
+ const form=E('form',{submit:async e=>{e.preventDefault();const chosen=rows.map(({id,name,description,action})=>({id,name,description,action}));if(!chosen.length){note('Add a concept first.',true);return;}await change('rubric',{rules:chosen},'Rubric saved.',initial?SCAN:VIEW);}},heading(initial?'Start by setting your rubric':EDIT),p('Slide left to allow a concept, center to queue the video for preview, or right to reject it. Approving a concept doesn’t override another rule.'));
+ form.append(E('div',{class:'row'},button('Load suggested choices',()=>{for(const row of rows){const seed=defaults.find(x=>x[0]===row.id);if(seed)row.action=seed[3];}render();}),p('Review the choices before saving.','meta')));
+ const group=E('fieldset',{});form.append(group);
+ for(const r of rows){
+  const id='rule-control-'+r.id, label=id+'-label';
+  const slider=E('div',{class:'slider'});
+  const range=E('input',{class:'rule-range',type:'range',min:0,max:2,step:1,id,'aria-labelledby':label});
+  const ticks=choices.map(([key,name],i)=>button(name,()=>set(i),false,{'aria-label':r.name+': '+name}));
+  function set(i){r.action=choices[i][0];range.value=String(i);slider.dataset.choice=String(i);range.setAttribute('aria-valuetext',choices[i][1]);ticks.forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)));}
+  range.oninput=e=>set(Number(e.target.value));
+  set(Math.max(0,choices.findIndex(x=>x[0]===r.action)));
+  slider.append(range,E('div',{class:'scale'},ticks));
+  group.append(E('div',{class:'rule'},E('div',{},E('strong',{id:label},r.name),E('div',{class:'meta'},r.description)),slider));
+ }
+ const name=E('input',{placeholder:'Add a concept','aria-label':'Custom concept',maxlength:'90'});
+ const description=E('input',{placeholder:'What should the scanner notice?','aria-label':'Custom concept description',maxlength:'350'});
+ form.append(E('div',{class:'formrow'},name,description,button('Add concept',()=>{if(!name.value.trim())return;rows.push({id:'custom-'+crypto.randomUUID().slice(0,12),name:name.value.trim(),description:description.value.trim(),action:'Approve'});render();})),E('div',{class:'row',style:'margin-top:16px'},E('button',{class:'primary',type:'submit'},'Save rubric'),!initial?button('View history',()=>go('Rubric Version History')):null));
+ return card(form);
+}
+function defaultRules(){
+ const stored=current()?.rules??[];
+ const legacy=stored.find(x=>x.id==='graphic');
+ const previousMature=stored.filter(x=>['sex','affairs'].includes(x.id));
+ const stricter=previousMature.some(x=>x.action==='Skip')?'Skip':previousMature.some(x=>x.action==='Preview')?'Preview':null;
+ const priorAction=id=>id==='sexual-mature'?stricter:['horror','violence'].includes(id)?legacy?.action:null;
+ return [...defaults.map(([id,name,description])=>({id,name,description,action:stored.find(x=>x.id===id)?.action??priorAction(id)??'Approve'})),...stored.filter(x=>!['graphic','sex','affairs'].includes(x.id)&&!defaults.some(y=>y[0]===x.id)).map(x=>({...x}))];
+}
+function latest(v){return v.assessments.at(-1)}
+function verdict(v,a){return v.decisions?.[a.scanId]?.outcome??a.outcome}
+function tag(value,label=value){return E('span',{class:'label '+(value==='Approved'||value==='Rejected'?value:'queued')},label);}
+function decisionLabel(outcome,byUser){return ['Approved','Rejected'].includes(outcome)?outcome+(byUser?' by you':' by the app'):outcome;}
+function flags(a,id){return a.flags.map(f=>E('div',{class:'flag'},E('strong',{},f.name+' · '+actionName(f.action)),' ',link(time(f.start)+'–'+time(f.end),id,f.start),p(f.evidence),p(f.reason,'meta')));}
+function evidence(v,a){
+ const dec=v.decisions?.[a.scanId];
+ return E('div',{},p(a.summary),a.complete?null:p(a.manual?'Manual review. No automated scan was run.':'Footage or audio was not fully assessed.','meta'),dec?.reason?p('Parent decision: '+dec.reason):null,flags(a,v.id));
+}
+function decide(v,a,outcome,reason){ change('decision',{id:v.id,scanId:a.scanId,outcome,reason},'Decision saved.',outcome);}
+function askReject(v,a){pending=[v,a];document.querySelector('#reason').value='';dlg.showModal();}
+document.querySelector('#cancel').onclick=()=>dlg.close();
+document.querySelector('#decisionForm').onsubmit=e=>{e.preventDefault();const r=document.querySelector('#reason').value.trim();if(!r)return;dlg.close();decide(pending[0],pending[1],'Rejected',r);};
+function videoCard(v,a,expanded=false){
+ const outcome=verdict(v,a), stale=a.version!==current()?.version, dec=v.decisions?.[a.scanId];
+ const meta='Rubric v'+a.version+' · '+date(a.date)+(stale?' · Older rubric':'');
+ const controls=E('div',{class:'row'},
+ outcome===QUEUE?button('Approve',()=>decide(v,a,'Approved'),true):null,
+ outcome===QUEUE?button('Reject',()=>askReject(v,a)):null,
+ dec&&outcome==='Approved'?button('Change to Reject',()=>askReject(v,a)):null,
+ dec&&outcome==='Rejected'?button('Change to Approve',()=>decide(v,a,'Approved'),true):null,
+ stale&&data.connection.video?button('Recheck with current rubric',()=>change('scan',{url:watch(v.id),force:true},'Recheck saved.')):null);
+ return card(E('div',{class:'row between'},E('h3',{},link(v.title,v.id)),tag(outcome,decisionLabel(outcome,!!dec))),p(meta,'meta'),
+ outcome==='Approved'&&!expanded?null:evidence(v,a),controls,
+ dec?.prior?.length?E('details',{},E('summary',{},'Decision history'),dec.prior.slice().reverse().map(old=>p(decisionLabel(old.outcome,true)+' · '+date(old.date)+(old.reason?' · '+old.reason:''),'meta'))):null,
+ !expanded&&v.assessments.length>1?E('details',{},E('summary',{},'Earlier verdicts'),v.assessments.slice(0,-1).reverse().map(old=>E('div',{class:'entry'},p(decisionLabel(verdict(v,old),!!v.decisions?.[old.scanId])+' · Rubric v'+old.version+' · '+date(old.date),'meta'),evidence(v,old)))):null);
+}
+
+function scanner(){
+ const input=E('input',{type:'url',required:true,placeholder:'https://www.youtube.com/watch?v=…','aria-label':'YouTube video link','aria-describedby':'scan-length-note'});
+ const form=E('form',{submit:e=>{
+  e.preventDefault();
+  if(!data.connection.video){note('Live scanning is not configured. You can still use Test length limit.',true);return;}
+  change('scan',{url:input.value},'Review saved. Check the video collections.');
+ }},E('div',{class:'formrow'},input,E('button',{class:'primary'},'Scan video')));
+ const section=card(heading('Scan a YouTube video'),form,E('p',{id:'scan-length-note',class:'meta',style:'margin-top:8px'},'Videos must be 30 minutes or less.'));
+ const testOutput=E('p',{role:'status',class:'meta'},'Choose a sample to test the same length check the app uses for real links. No footage is scanned or saved.');
+ function testDuration(k){return async()=>{try{const result=await api('demo-length',{sample:k});testOutput.className='meta';testOutput.textContent=time(result.duration)+' passes the length check. No video was scanned.';}catch(e){testOutput.className='error';testOutput.textContent=e.message+' (Length test.)';}}}
+ section.append(E('details',{},E('summary',{},'Test length limit'),testOutput,E('div',{class:'row'},button('Test 30:00',testDuration('atLimit')),button('Test 30:01',testDuration('overLimit')))));
+ if(data.connection.metadata){
+  const t=E('input',{placeholder:'Video title (optional)',maxlength:'160','aria-label':'Video title'}),r=E('textarea',{placeholder:'Notes about the video',required:true,maxlength:'1500','aria-label':'Review notes'}), u=E('input',{placeholder:'YouTube link',type:'url',required:true,'aria-label':'Manual review YouTube link'});
+  section.append(E('details',{},E('summary',{},'Record a manual review'),E('form',{submit:e=>{e.preventDefault();change('manual',{title:t.value,url:u.value,summary:r.value},'Manual review saved.','Queued for Preview');}},u,t,r,E('button',{type:'submit'},'Add to preview queue'))));
+ }
+ return section;
+}
+function history(){
+ const out=[card(E('div',{class:'row between'},heading('Rubric Version History'),button('Edit rubric',()=>{draft=null;go(EDIT)},true)),p('Each saved version is preserved. A new version never rewrites past verdicts.'))];
+ for(const v of data.versions.slice().reverse()){
+  const prev=data.versions.find(x=>x.version===v.version-1);const diff=[];
+  for(const r of v.rules){const old=prev?.rules.find(q=>q.id===r.id);if(!old)diff.push(r.name+': added as '+actionName(r.action));else if(old.action!==r.action||old.description!==r.description||old.name!==r.name)diff.push(r.name+': '+(old.action!==r.action?actionName(old.action)+' to '+actionName(r.action):'wording updated'));}
+  for(const r of prev?.rules??[])if(!v.rules.some(q=>q.id===r.id))diff.push(r.name+': removed');
+  out.push(card(E('h3',{},'Rubric v'+v.version+(v.version===current().version?' · Current':'')),p(date(v.date),'meta'),v.rules.map(r=>E('div',{class:'entry'},E('strong',{},r.name+' · '+actionName(r.action)),E('div',{class:'meta'},r.description))),E('details',{},E('summary',{},'What changed'),diff.map(x=>p(x,'meta')))));
+ }
+ return out;
+}
+function queueCount(videos){return Object.values(videos).filter(v=>{const a=latest(v);return a&&verdict(v,a)===QUEUE;}).length;}
+function rubricDecision(action){
+ if(action==='Approve')return tag('Approved','Accept');
+ if(action==='Skip')return tag('Rejected','Reject');
+ return tag(QUEUE,'Queue for Preview');
+}
+function rubricView(){
+ const v=current();
+ return card(E('div',{class:'row between'},heading(VIEW),button(EDIT,()=>{draft=null;go(EDIT)},true)),
+  p('Rubric v'+v.version+' · Current · '+date(v.date),'meta'),
+  v.rules.map(r=>E('div',{class:'entry rubric-view-row'},E('div',{},E('strong',{},r.name),p(r.description,'meta')),rubricDecision(r.action))));
+}
+let closeNav=null;
+function navControl(name,onNavigate=()=>go(name,true)){
+ return E('button',{type:'button',click:onNavigate,'aria-current':tab===name?'page':null},name);
+}
+function navGroup(label,views,id,waiting=0){
+ let pinned=false;
+ const trigger=E('button',{type:'button','aria-controls':id,'aria-expanded':'false','aria-label':waiting?label+': '+waiting+' waiting for a decision':null,'data-active':views.includes(tab)?'true':null},
+  label,E('span',{class:'nav-chevron','aria-hidden':'true'}),waiting?E('span',{class:'queue-count','aria-hidden':'true'},waiting):null);
+ const items=views.map(name=>navControl(name,()=>{if(name===EDIT)draft=null;go(name,true)}));
+ const panel=E('div',{class:'nav-panel',id,hidden:true},E('div',{class:'nav-panel-inner'},items));
+ const group=E('div',{class:'nav-group'},trigger,panel);
+ function set(open){
+  if(open&&closeNav!==close){closeNav?.();closeNav=close;}
+  if(!open&&closeNav===close)closeNav=null;
+  panel.hidden=!open;trigger.setAttribute('aria-expanded',String(open));
+ }
+ function close(){pinned=false;set(false);}
+ group.onpointerenter=e=>{if(e.pointerType==='mouse')set(true);};
+ group.onpointerleave=e=>{if(e.pointerType==='mouse'&&!pinned&&!panel.contains(document.activeElement))set(false);};
+ trigger.onclick=()=>{if(pinned){close();}else{pinned=true;set(true);}};
+ group.onfocusout=e=>{if(!group.contains(e.relatedTarget)&&!group.matches(':hover'))close();};
+ group.onkeydown=e=>{
+  if(e.key==='Escape'&&!panel.hidden){e.preventDefault();close();trigger.focus();return;}
+  if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+  if((e.key==='Home'||e.key==='End')&&e.target===trigger)return;
+  e.preventDefault();pinned=true;set(true);
+  const i=items.indexOf(e.target), target=e.key==='Home'?0:e.key==='End'?items.length-1:e.key==='ArrowDown'?(i+1)%items.length:i<0?items.length-1:(i+items.length-1)%items.length;
+  items[target].focus();
+ };
+ return group;
+}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.nav-group'))closeNav?.()});
+function how(){
+ const guide=[
+ ['Set your rubric','Under Rubric Settings, open Edit Rubric and choose which topics are okay, which should go to your review queue, and which should reject a video. Changing rules saves a new rubric version; old reviews keep the version they used.'],
+ ['Check a video','Submit one public YouTube video or Shorts link at a time. Nothing is scanned automatically. Videos must be 30 minutes or less. Longer videos show an error and are not added to the preview queue. When live scanning is connected, the app checks footage and audio against your rules. It saves the link and assessment, not the video. Links open in YouTube.'],
+ ['Review the result','Approved by the app means no rule flagged the completed scan; it is not a safety guarantee. Rejected videos show the reasons and timestamps when available. Incomplete scans go to the preview queue instead of being cleared.'],
+ ['Decide what to keep','Under Analyzed Videos, open Queued for Preview, read the summary, and use the timestamp links to check the flagged moments. Approve or reject the video. The queue badge only drops after a decision. You can change your mind later from Approved or Rejected. Each video is labeled ‘by you’ or ‘by the app’ so you can tell who made the decision.']];
+ const availability=data.connection.video?'Live scanning is on. The app only reviews links you submit.':'Live scanning must be configured on the server. The length-limit check can be used without making a live request.';
+ return card(heading(HOW),p('Set your rules for YouTube, preview flagged moments, and save the links you want to keep.'),p(availability,'notice'),
+ E('ol',{class:'guide-steps',role:'list'},guide.map(([title,body],i)=>E('li',{},E('span',{class:'step-index','aria-hidden':'true'},i+1),E('div',{},E('h3',{},title),p(body))))),
+ E('section',{class:'guide-limits'},E('h3',{},'What it can’t do'),p('The app reviews individual videos, not entire channels or playlists. It doesn’t scan Netflix, Disney+, Hulu, HBO Max, or other streaming services. It can’t unblock private videos, control playback, or prevent a child from opening YouTube elsewhere.')),
+ E('section',{class:'guide-limits'},E('h3',{},'Privacy and use'),p('This private prototype saves links, assessments, and rubric versions, not copies of videos. Live scans send the submitted public link and review rules to Google. Live use is subject to Google’s API terms.')),
+ button(current()?'Go to Scan a video':'Set my rubric',()=>go(current()?SCAN:EDIT),true));
+}
+function go(t,focus=false){tab=t;note('');render();if(focus){const h=root.querySelector('h2');h?.setAttribute('tabindex','-1');h?.focus();}}
+document.querySelector('#how-trigger').onclick=()=>{if(data)go(HOW);};
+function render(){
+ closeNav?.();
+ const helpButton=document.querySelector('#how-trigger');
+ helpButton.disabled=false;
+ if(tab===HOW)helpButton.setAttribute('aria-current','true');else helpButton.removeAttribute('aria-current');
+ if(!current()){
+  if(tab!==HOW)tab=EDIT;
+  root.replaceChildren(E('nav',{class:'nav','aria-label':'Watchlist sections'},navGroup(SETTINGS,[EDIT],'rubric-menu')),tab===HOW?how():ruleEditor());
+  return;
+ }
+ root.replaceChildren(E('nav',{class:'nav','aria-label':'Watchlist sections'},navControl(SCAN),navGroup(REVIEWED,videoViews,'reviewed-menu',queueCount(data.videos)),navGroup(SETTINGS,rubricViews,'rubric-menu')));
+ if(tab===EDIT)root.append(ruleEditor());
+ else if(tab===VIEW)root.append(rubricView());
+ else if(tab===SCAN)root.append(scanner());
+ else if(tab===HISTORY)root.append(...history());
+ else if(tab===HOW)root.append(how());
+ else{
+  const rows=Object.values(data.videos).map(v=>[v,latest(v)]).filter(([v,a])=>a&&verdict(v,a)===tab).sort((x,y)=>y[1].date.localeCompare(x[1].date));
+  root.append(heading(tab),...rows.map(([v,a])=>videoCard(v,a)));
+  if(!rows.length)root.append(card(p('No videos in this collection yet.')));
+ }
+}
+api('state').then(x=>{data=x;render()}).catch(e=>{root.replaceChildren(p(e.message,'error'),button('Retry',()=>location.reload()));});
+</script></html>
