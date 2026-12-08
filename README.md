@@ -13,8 +13,8 @@ I built Preview Before Play to analyze footage and audio against rules parents c
 ## How it works
 
 1. **Set a rubric.** Choose Accept, Queue for Preview, or Reject for each content dimension.
-2. **Submit a video.** Paste one public YouTube or Shorts link. The app checks the reported duration before requesting video analysis and does not send videos longer than 30 minutes to the model.
-3. **Review the result.** Analyzed Videos groups results into Approved, Queued for Preview, and Rejected. When available, flags include timestamp links and an explanation.
+2. **Submit a video.** Paste one public YouTube or Shorts link. The app checks the reported duration before requesting video analysis and does not send videos longer than 30 minutes to the model. The scan shows elapsed time and status below the input, not an estimated percent complete.
+3. **Review the result.** The verdict and any flagged timestamps appear below the scan field, with a shortcut to the matching Analyzed Videos collection: Approved, Queued for Preview, or Rejected. Cards show the YouTube title when available, rubric version, and analysis date. Older results can load the title without rescanning.
 4. **Make the final call.** A parent can approve or reject a queued video and revise that decision later. Results retain the rubric version and distinguish app verdicts from parent decisions.
 
 **Approved** means the model returned a complete assessment without detecting a rule violation. It is not a guarantee. An incomplete scan is never auto-approved. The app does not scan channels, playlists, or uploads on a schedule.
@@ -34,7 +34,7 @@ The hosted release limits scans to one per browser per Pacific day and five per 
 - The YouTube Data API supplies video metadata. Gemini receives the public link and rubric for footage and audio analysis. The server validates the returned flags before assigning an outcome.
 - The app stores links, assessments, rubric versions, and reviewer decisions, not video files.
 - The local runner in this repository is a single-user developer version. It uses a `local.sqlite` file on your computer instead of the hosted browser sessions. **Do not expose it to the internet.** Production credentials and hosting configuration are not included.
-- Tests use mocked provider responses. They cover duration limits, rubric versions, decision history, and incomplete scans. They do not measure model accuracy.
+- Tests use mocked provider responses. They cover duration limits, rubric versions, decision history, incomplete scans, and the scan status and result flow. They do not measure model accuracy.
 
 The static-TV background was generated with OpenAI image generation for this project.
 
@@ -49,6 +49,6 @@ npm test
 npm start
 ```
 
-Open the loopback URL printed in the terminal. Set a rubric and use the in-app **How it works** guide. You can check the duration boundary without calling Google.
+Open the loopback URL printed in the terminal. Set a rubric and use the in-app **How it works** guide. The automated tests check the duration boundary without calling Google. The local runner can also display the uploader when YouTube returns it; the hosted app does not currently show uploader names.
 
 Live video analysis is off by default. For authorized local development, copy `.env.example` to `.env`, set both provider keys, set `LIVE_SCANS=true`, and start with `npm run build && node --env-file=.env local.mjs`. The browser never asks for keys; the server reads them from its environment. Don’t commit `.env`. Check provider terms, availability, quotas, and billing before making live requests.

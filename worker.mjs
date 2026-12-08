@@ -28,7 +28,6 @@ export function evaluate(raw,rules,duration=null){
  return {summary:clean(raw.summary,1500)||'No summary was returned.',complete,flags:accepted,outcome:accepted.some(f=>f.action==='Skip')?'Rejected':!complete||accepted.length?queued:'Approved'};
 }
 const latest=s=>s.versions.at(-1);
-function row(s,id,version){return s.videos[id]?.assessments.filter(a=>a.version===version).at(-1)}
 function shown(v,a){return v?.decisions?.[a?.scanId]?.outcome??a?.outcome??queued}
 async function load(db,owner){const a=await db.prepare('SELECT rev,state FROM household WHERE owner=?').bind(owner).first();return a?{rev:a.rev,state:JSON.parse(a.state)}:{rev:0,state:EMPTY()}}
 async function mutate(db,owner,edit){
@@ -55,7 +54,7 @@ async function assess(env,id,rules,duration){
  const j=await r.json();
  const findText=(p)=>p&&typeof p==='object'?(p.type==='text'&&typeof p.text==='string'?[p.text]:Array.isArray(p)?p.flatMap(findText):findText(p.content??p.outputs??p.output)):[]; 
  const raw=JSON.parse(j.output_text??findText((j.steps??[]).filter(x=>x.type==='model_output')).at(-1)??findText(j.outputs).at(-1)??'null');
- return {...evaluate(raw,rules,duration),title:clean(raw.title,160),usage:j.usage??null};
+ return {...evaluate(raw,rules,duration),usage:j.usage??null};
 }
 const scanReady=e=>e.LIVE_SCANS==='true'&&Boolean(e.GEMINI_API_KEY&&e.YOUTUBE_API_KEY);
 const connected=e=>({video:scanReady(e),metadata:Boolean(e.YOUTUBE_API_KEY)});
@@ -70,8 +69,8 @@ async function putScan(env,owner,id,version,video=null){
  if(!rules)fail('Save your rubric first.');
  let a;
  try{if(video?.unavailable||!video?.duration)throw Error('This upload is not available for assessment.');a=await assess(env,id,rules,video?.duration);}catch(e){a={summary:'Could not assess this video. No clearance was issued.',outcome:queued,flags:[],complete:false,usage:null};}
- const rec={...a,scanId:crypto.randomUUID(),date:now(),version,model,duration:video?.duration??null};
- return mutate(env.DB,owner,s=>{const v=s.videos[id]??={id,title:video?.title||a.title||'YouTube video',assessments:[],decisions:{}};if(video?.title||a.title)v.title=video?.title||a.title;v.assessments.push(rec);return rec;});
+ const rec={...a,scanId:crypto.randomUUID(),date:now(),version,model};
+ return mutate(env.DB,owner,s=>{const v=s.videos[id]??={id,assessments:[],decisions:{}};v.assessments.push(rec);return rec;});
 }
 export function durationSeconds(iso){
  const m=/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(iso??'');
@@ -86,7 +85,26 @@ async function publicVideo(env,id){
  const duration=durationSeconds(x?.contentDetails?.duration);
  enforceLength(duration);
  if(!x||x.status?.privacyStatus!=='public'||!duration||['live','upcoming'].includes(x.snippet?.liveBroadcastContent))fail('Couldn’t verify the length of this public YouTube video. It was not reviewed.',422);
- return {title:clean(x.snippet?.title,160),duration};
+ return {...youtubeDetails(x),duration};
+}
+function youtubeDetails(x){
+ return {title:clean(x?.snippet?.title,200),channel:clean(x?.snippet?.channelTitle,150)};
+}
+// The loopback runner keeps transient public metadata in memory, not SQLite.
+const ttl=60*60*1000, metadata=new Map();
+function readDetails(id){
+ const cached=metadata.get(id);
+ if(cached&&cached.expires>Date.now())return cached.details;
+ metadata.delete(id);return null;
+}
+function cacheDetails(id,details,duration=null){
+ if(!details.title)return;
+ metadata.delete(id);
+ while(metadata.size>=256)metadata.delete(metadata.keys().next().value);
+ metadata.set(id,{details,duration,expires:Date.now()+ttl});
+}
+function withVideoDetails(videos){
+ return Object.fromEntries(Object.entries(videos).map(([id,v])=>[id,{...v,youtube:readDetails(id)}]));
 }
 export default {async fetch(req,env,ctx){
  try{
@@ -103,7 +121,7 @@ export default {async fetch(req,env,ctx){
   }
   if(!owner)fail('Sign in to open your private watchlist.',401);
   if(!env.DB)fail('Watchlist storage is not ready.',503);
-  if(u.pathname==='/api/state'&&req.method==='GET'){const {state}=await load(env.DB,owner);return json({versions:state.versions,videos:state.videos,connection:connected(env)});}
+  if(u.pathname==='/api/state'&&req.method==='GET'){const {state}=await load(env.DB,owner);return json({versions:state.versions,videos:withVideoDetails(state.videos),connection:connected(env)});}
   if(req.method!=='POST')fail('Not found.',404);
   if(req.headers.get('origin')!==u.origin||!req.headers.get('content-type')?.startsWith('application/json'))fail('Request not allowed.',403);
   const t=await req.text();if(t.length>32000)fail('Request is too long.',413);
@@ -122,21 +140,30 @@ export default {async fetch(req,env,ctx){
   }
   if(u.pathname==='/api/scan'){
    const id=videoID(b.url);if(!id)fail('Enter a valid YouTube video or Shorts link.');
-   if(!scanReady(env))fail('Live scanning is off. You can try the labeled demo or add a manual review.',409);
+   if(!scanReady(env))fail('Live scanning is off. See Developer Setup in the README.',409);
    const {state}=await load(env.DB,owner), version=latest(state)?.version;
    if(!version)fail('Save your rubric first.');
    const video=await publicVideo(env,id);
-   const existing=row(state,id,version);if(existing?.complete&&existing.duration===video.duration&&!b.force)return json(existing);
-   return json(await putScan(env,owner,id,version,video));
+   const cachedDuration=readDetails(id)?metadata.get(id)?.duration:null;
+   const existing=state.videos[id]?.assessments.at(-1);
+   const rec=!b.force&&existing?.version===version&&existing.complete&&cachedDuration===video.duration
+    ?existing:await putScan(env,owner,id,version,video);
+   const {title,channel}=video,youtube={title,channel};
+   cacheDetails(id,youtube,video.duration);
+   return json({...rec,id,youtube});
   }
-  if(u.pathname==='/api/manual'){
-   const id=videoID(b.url),reason=clean(b.summary,1500);if(!id||!reason)fail('Enter a valid video link and your review notes.');
-   const video=await publicVideo(env,id);
-   return json(await mutate(env.DB,owner,s=>{const ver=latest(s);if(!ver)fail('Save your rubric first.');
-    const v=s.videos[id]??={id,title:clean(b.title,160)||video.title||'YouTube video',assessments:[],decisions:{}};
-    const a={scanId:crypto.randomUUID(),date:now(),version:ver.version,outcome:queued,complete:false,flags:[],summary:reason,manual:true,duration:video.duration};
-    v.assessments.push(a);return a;
-   }));
+  if(u.pathname==='/api/video-details'){
+   if(!ID.test(b.id??''))fail('Saved video not found.',404);
+   const {state}=await load(env.DB,owner);
+   if(!Object.hasOwn(state.videos,b.id))fail('Saved video not found.',404);
+   const cached=readDetails(b.id);if(cached)return json(cached);
+   if(!connected(env).metadata)fail('YouTube details are temporarily unavailable.',503);
+   const x=((await google(env,'videos',{part:'snippet,status',id:b.id})).items??[]).find(x=>x.id===b.id);
+   if(x?.status?.privacyStatus!=='public')fail('This video is no longer available as a public YouTube video.',404);
+   const details=youtubeDetails(x);
+   if(!details.title)fail('YouTube did not return a video title.',502);
+   cacheDetails(b.id,details);
+   return json(details);
   }
   if(u.pathname==='/api/decision'){
    if(!ID.test(b.id??'')||!validStatus.has(b.outcome))fail('Choose Approve or Reject.');

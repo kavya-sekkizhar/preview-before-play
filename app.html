@@ -106,6 +106,10 @@ a{color:#e7e7e7}.dialog{color:#f2f2f2}.rule,.entry{border-bottom-color:#343434}
 .guide-limits{border-top:1px solid #393939;padding:15px 0 20px}
 
 .topic:has(input:checked){background:#353535;border-color:#b1b1b1}
+#scan-instructions{margin:0 0 14px}
+#scan-feedback:not(:empty){margin-top:14px}
+.scan-status{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.scan-status time{font-variant-numeric:tabular-nums}
+.scan-destination{flex-wrap:wrap;margin:12px 0 22px}
 </style>
 <main><header class="row"><span class="label" id="scope">Private workspace</span><button type="button" id="how-trigger" disabled>How it works</button></header>
 <section class="hero"><div class="hero-copy"><h1>Preview Before Play</h1></div><div class="hero-art" aria-hidden="true"></div></section>
@@ -139,6 +143,26 @@ function E(tag,attrs={},...children){
  for(const [k,v] of Object.entries(attrs)){if(k==='click')a.onclick=v;else if(k==='submit')a.onsubmit=v;else if(k==='change')a.onchange=v;else if(k==='class')a.className=v;else if(k==='value')a.value=v;else if(v!==false&&v!=null)a.setAttribute(k,v===true?'':v);}
  for(const c of children.flat(Infinity))if(c!=null)a.append(c instanceof Node?c:document.createTextNode(String(c)));return a;
 }
+let scanRunning=false,scanUrl='',scanError='',scanId=null,scanStarted=0,scanTimer=null,scanPhase='analysis';
+const videoDetails=new Map();
+function scanStatus(seconds){
+ if(scanPhase==='saved')return 'Analysis finished. Loading the saved result…';
+ if(seconds<8)return 'Analysis in progress. This can take a minute.';
+ if(seconds<22)return 'Still analyzing the video. Hang in there.';
+ if(seconds<45)return 'Your scan is still running. You can leave this tab open.';
+ return 'This is taking a little longer. Still waiting for the result.';
+}
+function scanElapsed(){return Math.max(0,Math.floor((Date.now()-scanStarted)/1000));}
+function updateScanStatus(){
+ const status=document.querySelector('#scan-status-text'),elapsed=document.querySelector('#scan-elapsed'), seconds=scanElapsed();
+ const next=scanStatus(seconds);if(status&&status.textContent!==next)status.replaceChildren(document.createTextNode(next));
+ if(elapsed)elapsed.replaceChildren(document.createTextNode(time(seconds)+' elapsed'));
+}
+async function loadVideoDetails(v,control,status){
+ control.disabled=true;status.replaceChildren(document.createTextNode('Loading YouTube details…'));
+ try{const details=await api('video-details',{id:v.id});videoDetails.set(v.id,details);render();}
+ catch(e){control.disabled=false;status.replaceChildren(document.createTextNode(e.message));}
+}
 const p=(s,c)=>E('p',{class:c},s), heading=(s)=>E('h2',{},s), card=(...c)=>E('section',{class:'card'},c);
 const button=(s,fn,primary=false,extra={})=>E('button',{type:'button',click:fn,class:primary?'primary':'',...extra},s);
 const link=(label,id,t)=>E('a',{href:watch(id,t),target:'_blank',rel:'noopener noreferrer'},label);
@@ -147,7 +171,28 @@ async function api(url,body){
  const r=await fetch('/api/'+url,body===undefined?{}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
  const j=await r.json();if(!r.ok)throw Error(j.error||'The request failed.');return j;
 }
-async function change(path,body,text,next){if(busy)return;busy=true;note(path.includes('scan')?'Checking footage and audio. This can take a minute.':'Saving…');try{await api(path,body);data=await api('state');draft=null;if(next)tab=next;render();note(text);}catch(e){note(e.message,true);}finally{busy=false;}}
+async function change(path,body,text,next){if(busy)return;busy=true;note('Saving…');try{await api(path,body);data=await api('state');draft=null;if(next)tab=next;render();note(text);}catch(e){note(e.message,true);}finally{busy=false;}}
+async function scanVideo(url,force=false){
+ if(busy)return;
+ scanUrl=url;scanError='';scanRunning=true;busy=true;scanStarted=Date.now();scanPhase='analysis';
+ tab=SCAN;note('');render();
+ document.querySelector('#scan-feedback')?.focus({preventScroll:true});
+ scanTimer=setInterval(updateScanStatus,1000);
+ let saved=false;
+ try{
+  if(!data.connection.video)throw Error('Live scanning is off. See Developer Setup in the README.');
+  const result=await api('scan',{url,...(force?{force:true}:{})});
+  saved=true;scanId=result.scanId;
+  if(result.id&&result.youtube?.title)videoDetails.set(result.id,result.youtube);
+  scanPhase='saved';updateScanStatus();
+  data=await api('state');
+  scanUrl='';
+ }catch(e){scanError=saved?'The scan was saved, but the result couldn’t be loaded. Refresh this page instead of scanning again.':e.message;}
+ finally{
+  clearInterval(scanTimer);scanTimer=null;scanRunning=false;busy=false;render();
+  if(tab===SCAN)(document.querySelector(scanError?'#scan-feedback':'#latest-scan-result'))?.focus();
+ }
+}
 function ruleEditor(){
  const initial=!current(), rows=draft??=defaultRules();
  const form=E('form',{submit:async e=>{e.preventDefault();const chosen=rows.map(({id,name,description,action})=>({id,name,description,action}));if(!chosen.length){note('Add a concept first.',true);return;}await change('rubric',{rules:chosen},'Rubric saved.',initial?SCAN:VIEW);}},heading(initial?'Start by setting your rubric':EDIT),p('Slide left to allow a concept, center to queue the video for preview, or right to reject it. Approving a concept doesn’t override another rule.'));
@@ -192,35 +237,49 @@ document.querySelector('#cancel').onclick=()=>dlg.close();
 document.querySelector('#decisionForm').onsubmit=e=>{e.preventDefault();const r=document.querySelector('#reason').value.trim();if(!r)return;dlg.close();decide(pending[0],pending[1],'Rejected',r);};
 function videoCard(v,a,expanded=false){
  const outcome=verdict(v,a), stale=a.version!==current()?.version, dec=v.decisions?.[a.scanId];
- const meta='Rubric v'+a.version+' · '+date(a.date)+(stale?' · Older rubric':'');
+ const youtube=videoDetails.get(v.id)??v.youtube;
+ const title=youtube?.title||(v.title&&v.title!=='YouTube video'?v.title:'YouTube video · '+v.id);
+ const meta=[youtube?.channel,'Rubric v'+a.version,'Analyzed '+date(a.date),stale?'Older rubric':null].filter(Boolean).join(' · ');
+ const needsDetails=!youtube?.title&&data.connection.metadata;
+ const detailsStatus=E('span',{role:'status',class:'meta'});
+ const detailsButton=button('Load YouTube title',()=>void loadVideoDetails(v,detailsButton,detailsStatus));
  const controls=E('div',{class:'row'},
  outcome===QUEUE?button('Approve',()=>decide(v,a,'Approved'),true):null,
  outcome===QUEUE?button('Reject',()=>askReject(v,a)):null,
  dec&&outcome==='Approved'?button('Change to Reject',()=>askReject(v,a)):null,
  dec&&outcome==='Rejected'?button('Change to Approve',()=>decide(v,a,'Approved'),true):null,
- stale&&data.connection.video?button('Recheck with current rubric',()=>change('scan',{url:watch(v.id),force:true},'Recheck saved.')):null);
- return card(E('div',{class:'row between'},E('h3',{},link(v.title,v.id)),tag(outcome,decisionLabel(outcome,!!dec))),p(meta,'meta'),
+ stale&&data.connection.video?button('Recheck with current rubric',()=>scanVideo(watch(v.id),true)):null);
+ return card(E('div',{class:'row between'},E('h3',{},link(title,v.id)),tag(outcome,decisionLabel(outcome,!!dec))),p(meta,'meta'),
+ needsDetails?E('div',{class:'row'},detailsButton,detailsStatus):null,
  outcome==='Approved'&&!expanded?null:evidence(v,a),controls,
  dec?.prior?.length?E('details',{},E('summary',{},'Decision history'),dec.prior.slice().reverse().map(old=>p(decisionLabel(old.outcome,true)+' · '+date(old.date)+(old.reason?' · '+old.reason:''),'meta'))):null,
  !expanded&&v.assessments.length>1?E('details',{},E('summary',{},'Earlier verdicts'),v.assessments.slice(0,-1).reverse().map(old=>E('div',{class:'entry'},p(decisionLabel(verdict(v,old),!!v.decisions?.[old.scanId])+' · Rubric v'+old.version+' · '+date(old.date),'meta'),evidence(v,old)))):null);
 }
 
 function scanner(){
- const input=E('input',{type:'url',required:true,placeholder:'https://www.youtube.com/watch?v=…','aria-label':'YouTube video link','aria-describedby':'scan-length-note'});
- const form=E('form',{submit:e=>{
-  e.preventDefault();
-  if(!data.connection.video){note('Live scanning is not configured. You can still use Test length limit.',true);return;}
-  change('scan',{url:input.value},'Review saved. Check the video collections.');
- }},E('div',{class:'formrow'},input,E('button',{class:'primary'},'Scan video')));
- const section=card(heading('Scan a YouTube video'),form,E('p',{id:'scan-length-note',class:'meta',style:'margin-top:8px'},'Videos must be 30 minutes or less.'));
- const testOutput=E('p',{role:'status',class:'meta'},'Choose a sample to test the same length check the app uses for real links. No footage is scanned or saved.');
- function testDuration(k){return async()=>{try{const result=await api('demo-length',{sample:k});testOutput.className='meta';testOutput.textContent=time(result.duration)+' passes the length check. No video was scanned.';}catch(e){testOutput.className='error';testOutput.textContent=e.message+' (Length test.)';}}}
- section.append(E('details',{},E('summary',{},'Test length limit'),testOutput,E('div',{class:'row'},button('Test 30:00',testDuration('atLimit')),button('Test 30:01',testDuration('overLimit')))));
- if(data.connection.metadata){
-  const t=E('input',{placeholder:'Video title (optional)',maxlength:'160','aria-label':'Video title'}),r=E('textarea',{placeholder:'Notes about the video',required:true,maxlength:'1500','aria-label':'Review notes'}), u=E('input',{placeholder:'YouTube link',type:'url',required:true,'aria-label':'Manual review YouTube link'});
-  section.append(E('details',{},E('summary',{},'Record a manual review'),E('form',{submit:e=>{e.preventDefault();change('manual',{title:t.value,url:u.value,summary:r.value},'Manual review saved.','Queued for Preview');}},u,t,r,E('button',{type:'submit'},'Add to preview queue'))));
+ const input=E('input',{type:'url',required:true,disabled:scanRunning,value:scanUrl,placeholder:'https://www.youtube.com/watch?v=…','aria-label':'YouTube video link','aria-describedby':'scan-instructions scan-length-note'});
+ const form=E('form',{submit:e=>{e.preventDefault();void scanVideo(input.value);}},
+  E('div',{class:'formrow'},input,E('button',{type:'submit',class:'primary',disabled:scanRunning},scanRunning?'Scanning…':'Scan video')));
+ const feedback=E('div',{id:'scan-feedback',tabindex:'-1'},
+  scanRunning?E('div',{class:'notice scan-status'},E('span',{id:'scan-status-text',role:'status'},scanStatus(scanElapsed())),
+   E('time',{id:'scan-elapsed','aria-hidden':'true'},time(scanElapsed())+' elapsed')):
+  scanError?E('div',{class:'notice error',role:'alert'},scanError):null);
+ return card(heading('Scan a YouTube video'),E('p',{id:'scan-instructions',class:'meta'},'Paste a YouTube video link in the box below.'),
+  form,E('p',{id:'scan-length-note',class:'meta',style:'margin-top:8px'},'Videos must be 30 minutes or less.'),feedback);
+}
+function latestScanResult(){
+ let found;
+ for(const v of Object.values(data.videos)){
+  const a=latest(v);
+  if(!a||a.manual)continue;
+  if(!found||a.scanId===scanId||(found[1].scanId!==scanId&&a.date>=found[1].date))found=[v,a];
  }
- return section;
+ if(!found)return null;
+ const [v,a]=found, outcome=verdict(v,a);
+ return E('section',{id:'latest-scan-result',tabindex:'-1','aria-labelledby':'latest-scan-heading',style:'scroll-margin-top:1rem'},
+  E('h2',{id:'latest-scan-heading'},'Latest scan result'),videoCard(v,a,true),
+  E('div',{class:'row scan-destination'},E('p',{class:'meta'},'This video was added to Analyzed Videos → ',E('strong',{},outcome),'.'),
+   button('View '+outcome,()=>go(outcome,true))));
 }
 function history(){
  const out=[card(E('div',{class:'row between'},heading('Rubric Version History'),button('Edit rubric',()=>{draft=null;go(EDIT)},true)),p('Each saved version is preserved. A new version never rewrites past verdicts.'))];
@@ -280,9 +339,9 @@ function how(){
  const guide=[
  ['Set your rubric','Under Rubric Settings, open Edit Rubric and choose which topics are okay, which should go to your review queue, and which should reject a video. Changing rules saves a new rubric version; old reviews keep the version they used.'],
  ['Check a video','Submit one public YouTube video or Shorts link at a time. Nothing is scanned automatically. Videos must be 30 minutes or less. Longer videos show an error and are not added to the preview queue. When live scanning is connected, the app checks footage and audio against your rules. It saves the link and assessment, not the video. Links open in YouTube.'],
- ['Review the result','Approved by the app means no rule flagged the completed scan; it is not a safety guarantee. Rejected videos show the reasons and timestamps when available. Incomplete scans go to the preview queue instead of being cleared.'],
+ ['Review the result','The result appears under the scan field, with a shortcut to its Analyzed Videos collection. Approved by the app means no rule flagged the completed scan; it is not a safety guarantee. Rejected videos show the reasons and timestamps when available. Incomplete scans go to the preview queue instead of being cleared.'],
  ['Decide what to keep','Under Analyzed Videos, open Queued for Preview, read the summary, and use the timestamp links to check the flagged moments. Approve or reject the video. The queue badge only drops after a decision. You can change your mind later from Approved or Rejected. Each video is labeled ‘by you’ or ‘by the app’ so you can tell who made the decision.']];
- const availability=data.connection.video?'Live scanning is on. The app only reviews links you submit.':'Live scanning must be configured on the server. The length-limit check can be used without making a live request.';
+ const availability=data.connection.video?'Live scanning is on. The app only reviews links you submit.':'Live scanning must be configured on the server. See Developer Setup in the README.';
  return card(heading(HOW),p('Set your rules for YouTube, preview flagged moments, and save the links you want to keep.'),p(availability,'notice'),
  E('ol',{class:'guide-steps',role:'list'},guide.map(([title,body],i)=>E('li',{},E('span',{class:'step-index','aria-hidden':'true'},i+1),E('div',{},E('h3',{},title),p(body))))),
  E('section',{class:'guide-limits'},E('h3',{},'What it can’t do'),p('The app reviews individual videos, not entire channels or playlists. It doesn’t scan Netflix, Disney+, Hulu, HBO Max, or other streaming services. It can’t unblock private videos, control playback, or prevent a child from opening YouTube elsewhere.')),
@@ -304,7 +363,7 @@ function render(){
  root.replaceChildren(E('nav',{class:'nav','aria-label':'Watchlist sections'},navControl(SCAN),navGroup(REVIEWED,videoViews,'reviewed-menu',queueCount(data.videos)),navGroup(SETTINGS,rubricViews,'rubric-menu')));
  if(tab===EDIT)root.append(ruleEditor());
  else if(tab===VIEW)root.append(rubricView());
- else if(tab===SCAN)root.append(scanner());
+ else if(tab===SCAN){const result=scanRunning||scanError?null:latestScanResult();root.append(scanner());if(result)root.append(result);}
  else if(tab===HISTORY)root.append(...history());
  else if(tab===HOW)root.append(how());
  else{
